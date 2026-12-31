@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Obtainium TV Apps — Rufim</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1218;
+      --card: #181d27;
+      --border: #2a3242;
+      --text: #eef2f7;
+      --muted: #9aa6bc;
+      --accent: #4c8dff;
+      --accent-hover: #6aa1ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 20px 48px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    main { max-width: 820px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 1.75rem; }
+    .subtitle { margin: 0 0 24px; color: var(--muted); }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.98rem;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #08101f;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn:focus-visible, a:focus-visible {
+      outline: 3px solid #ffd166;
+      outline-offset: 3px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card h2 { margin: 0; font-size: 1.12rem; }
+    .meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+    .about { margin: 0; color: var(--muted); font-size: 0.93rem; flex: 1; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+    .card-actions .btn { padding: 8px 14px; font-size: 0.9rem; }
+    .note {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .note code {
+      color: var(--text);
+      background: #10141c;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .error { color: #ff8080; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Obtainium TV Apps</h1>
+    <p class="subtitle">Подборка приложений для Android TV (TizenTube Cobalt, GigaAM Голос, RetroArch, TV Bro GeckoView).</p>
+
+    <div class="actions">
+      <a id="import-all" class="btn btn-primary" href="./obtainium-apps.json">Импортировать все в Obtainium</a>
+      <a class="btn" href="./obtainium-apps.json" download="obtainium-apps.json">Скачать obtainium-apps.json</a>
+      <a class="btn" href="https://github.com/Rufim/obtainium-tv-apps">Репозиторий на GitHub</a>
+    </div>
+
+    <section id="apps" class="grid">
+      <p class="subtitle">Загрузка списка приложений…</p>
+    </section>
+
+    <div class="note">
+      <strong>Как импортировать на Android TV:</strong> нажмите <em>«Импортировать все в Obtainium»</em> в браузере (если Obtainium уже установлен) либо скачайте <code>obtainium-apps.json</code> и откройте его через <strong>Obtainium → Импорт/Экспорт → Импорт Obtainium</strong> (на TV файл можно положить в <code>Downloads/Obtainium/</code> и выбрать <em>Import from Downloads</em>).
+    </div>
+  </main>
+
+  <script>
+    (async () => {
+      const container = document.getElementById('apps');
+      const importAll = document.getElementById('import-all');
+      try {
+        const res = await fetch('./obtainium-apps.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const apps = Array.isArray(data.apps) ? data.apps : [];
+
+        importAll.href = 'obtainium://apps/' + encodeURIComponent(JSON.stringify(apps));
+        importAll.textContent = 'Импортировать все (' + apps.length + ') в Obtainium';
+
+        container.innerHTML = '';
+        for (const app of apps) {
+          let about = '';
+          try {
+            const parsed = JSON.parse(app.additionalSettings || '{}');
+            about = parsed.about || '';
+          } catch (_) {}
+
+          const card = document.createElement('article');
+          card.className = 'card';
+
+          const h2 = document.createElement('h2');
+          h2.textContent = app.name;
+
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          meta.textContent = app.id;
+
+          const p = document.createElement('p');
+          p.className = 'about';
+          p.textContent = about;
+
+          const actions = document.createElement('div');
+          actions.className = 'card-actions';
+
+          const addBtn = document.createElement('a');
+          addBtn.className = 'btn btn-primary';
+          addBtn.href = 'obtainium://app/' + encodeURIComponent(JSON.stringify(app));
+          addBtn.textContent = 'Добавить в Obtainium';
+
+          const srcBtn = document.createElement('a');
+          srcBtn.className = 'btn';
+          srcBtn.href = app.url;
+          srcBtn.target = '_blank';
+          srcBtn.rel = 'noopener noreferrer';
+          srcBtn.textContent = 'Источник';
+
+          actions.append(addBtn, srcBtn);
+          card.append(h2, meta, p, actions);
+          container.append(card);
+        }
+      } catch (err) {
+        container.innerHTML = '';
+        const p = document.createElement('p');
+        p.className = 'error';
+        p.textContent = 'Не удалось загрузить obtainium-apps.json: ' + err.message;
+        container.append(p);
+      }
+    })();
+  </script>
+</body>
+</html>
